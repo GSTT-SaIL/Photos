@@ -1,3 +1,7 @@
+<p align="center">
+	<img src="Thumb.png" alt="Grid of SaIL photos" width="240">
+</p>
+
 # SaIL Photos
 
 The shared stock photo library for SaIL apps. Apps load the list of photos from
