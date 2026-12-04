@@ -19,10 +19,9 @@ Each photo looks like this:
 
 ```json
 {
-  "id": "branding-03",
-  "category": "branding",
-  "src": "photos/branding/3.jpg",
-  "thumb": "thumbs/branding/3.jpg",
+  "id": "photo-03",
+  "src": "photos/3.jpg",
+  "thumb": "thumbs/3.jpg",
   "width": 2048, "height": 1536,
   "thumbWidth": 600, "thumbHeight": 450,
   "alt": "Theatre team in scrubs around a patient on the operating table",
@@ -53,8 +52,8 @@ img.src = BASE + photo.src;
 
 ## Adding photos
 
-1. Put the full-size photo in `photos/<category>/`. Use an existing category
-   or make a new folder (lower case, hyphens, e.g. `photos/simulation-suite/`).
+1. Put the full-size photo straight in `photos/` (no sub-folders), with a
+   file name that isn't already used.
 2. Push to `main`.
 
 The GitHub Action then resizes it to 2048 px on the long edge, compresses it,
@@ -70,7 +69,7 @@ To do the same on your own computer: `pip install pillow`, then
 - **Never rename or delete a photo.** Apps and saved work point at it. To take
   one out of the selectors, set `"retired": true` in `photos.json` and leave
   the file where it is. The build stops with an error if a listed file is missing.
-- Photos in `diverse-images` are from the NHS Learning Hub *Collection of Diverse
+- The `ITP_Image_*` photos are from the NHS Learning Hub *Collection of Diverse
   Images* (photography: James Blake, Visual Flow Studio). They are for internal
   use to promote inclusive practice only, so they are marked `internal`.
 

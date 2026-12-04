@@ -2,11 +2,11 @@
 
 Run from the repo root:  python tools/build.py
 
-What it does, for every image under photos/<category>/:
+What it does, for every image in photos/:
   * New photo (not yet in photos.json): resizes it to at most 2048 px on the
     longest edge, recompresses it as a web JPEG (quality 80, progressive),
     and gives it a permanent id.
-  * Every photo: makes a thumbnail in thumbs/<category>/ if one is missing.
+  * Every photo: makes a thumbnail in thumbs/ if one is missing.
   * Rewrites photos.json, keeping anything typed into it by hand
     (alt, credit, usage, focus, retired).
 
@@ -29,13 +29,6 @@ FULL_MAX, FULL_Q = 2048, 80
 THUMB_MAX, THUMB_Q = 600, 75
 EXTS = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".heic"}
 
-# Defaults for a new category's photos; edit per photo in photos.json.
-CATEGORY_DEFAULTS = {
-    "diverse-images": {
-        "credit": "James Blake, Visual Flow Studio (NHS England South West)",
-        "usage": "internal",
-    },
-}
 KEEP = ("id", "alt", "credit", "usage", "focus", "retired")
 
 
@@ -60,14 +53,18 @@ def main():
     used_ids = {p["id"] for p in old.values()}
     out, changed = [], []
 
-    files = sorted((f for f in PHOTOS.rglob("*") if f.suffix.lower() in EXTS),
-                   key=lambda f: (f.parent.name, natural(f.name)))
+    nested = [f for f in PHOTOS.rglob("*") if f.is_dir()]
+    if nested:
+        sys.exit(f"ERROR: put photos straight in photos/, not in sub-folders "
+                 f"({nested[0].relative_to(ROOT).as_posix()}).")
+
+    # Photos already in the library keep their order; new ones go on the end.
+    order = {src: i for i, src in enumerate(old)}
+    files = sorted((f for f in PHOTOS.iterdir() if f.suffix.lower() in EXTS),
+                   key=lambda f: (order.get(f.relative_to(ROOT).as_posix(), len(order)),
+                                  natural(f.name)))
 
     for f in files:
-        category = f.parent.name
-        if f.parent.parent != PHOTOS or not re.fullmatch(r"[a-z0-9-]+", category):
-            sys.exit(f"ERROR: {f.relative_to(ROOT)} must sit in photos/<category>/, "
-                     "with a lower-case category folder name (letters, digits, hyphens).")
 
         src = f.relative_to(ROOT).as_posix()
         entry = old.get(src) or old.get(f.with_suffix(".jpg").relative_to(ROOT).as_posix())
@@ -94,16 +91,15 @@ def main():
                 f.unlink()
             f, src = dest, dest.relative_to(ROOT).as_posix()
             n = 1
-            while f"{category}-{n:02d}" in used_ids:
+            while f"photo-{n:02d}" in used_ids:
                 n += 1
-            entry = {"id": f"{category}-{n:02d}", "alt": "", "credit": "", "usage": "public",
-                     **CATEGORY_DEFAULTS.get(category, {})}
+            entry = {"id": f"photo-{n:02d}", "alt": "", "credit": "", "usage": "public"}
             used_ids.add(entry["id"])
             changed.append(f"added {entry['id']} ({src})")
         else:
             w, h = im.size
 
-        thumb = THUMBS / category / f.name
+        thumb = THUMBS / f.name
         if not thumb.exists():
             with Image.open(f) as full:
                 save_jpeg(ImageOps.exif_transpose(full).convert("RGB"), thumb,
@@ -112,7 +108,7 @@ def main():
         with Image.open(thumb) as t:
             tw, th = t.size
 
-        item = {"id": entry["id"], "category": category, "src": src,
+        item = {"id": entry["id"], "src": src,
                 "thumb": thumb.relative_to(ROOT).as_posix(),
                 "width": w, "height": h, "thumbWidth": tw, "thumbHeight": th}
         for k in KEEP[1:]:
@@ -142,7 +138,6 @@ def main():
                  "usage is 'public' (fine for anything) or 'internal' (staff and "
                  "learner material only, not external marketing). Never rename "
                  "or delete a photo: set retired to true instead.",
-        "categories": sorted({p["category"] for p in out}),
         "photos": out,
     }
     MANIFEST.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", "utf-8")
